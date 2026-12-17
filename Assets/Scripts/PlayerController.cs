@@ -15,6 +15,7 @@ public class PlayerController : MonoBehaviour
     public float apexHeight;
     public float apexTime;
     private float initialJumpSpeed;
+    public float terminalSpeed;
     public enum FacingDirection
     {
         left, right
@@ -90,6 +91,11 @@ public class PlayerController : MonoBehaviour
             //disable boolean again to ensure it is not running constantly
             jumpWasTriggered = false;
 
+        }
+        //create a new if statement that ensures the terminal velocity is capped when the player attempts to surpass it
+        if (rbVelocity.y < -terminalSpeed)
+        {
+            rbVelocity.y = -terminalSpeed;
         }
         Rigidbody.linearVelocity = rbVelocity;
     }
