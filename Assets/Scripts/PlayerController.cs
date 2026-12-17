@@ -10,32 +10,35 @@ public class PlayerController : MonoBehaviour
     private float acceleration;
     public Rigidbody2D Rigidbody;
     public float playerSpeed;
+    public float groundCheckDistance;
+    private float gravity;
+    public float apexHeight;
+    public float apexTime;
+    private float initialJumpSpeed;
     public enum FacingDirection
     {
         left, right
     }
     //variable to store the current direction
     public FacingDirection facingDirection;
-
-    public Collider2D playerCollider;
-    public Collider2D groundCollider;
-    public bool grounded;
-    
+    private bool jumpWasTriggered = false;
+    private bool isJumping = false;
+    public bool isGrounded = false;
+    public LayerMask groundMask;
 
     void Start()
     {
-        
+
         //declare accerlation variable
         acceleration = maxSpeed / accelerationTime;
+        //declare value for gravity and jumpspeed
+        gravity = -2 * apexHeight / (Mathf.Pow(apexTime, 2));
+        initialJumpSpeed = 2 * apexHeight / apexTime;
 
     }
 
     void Update()
     {
-        //create a new raycast the spawned at the center of the player poistion and faced downwards
-        RaycastHit2D hit = Physics2D.Raycast(transform.position, Vector2.down);
-        //testing out the rayCast2D by drawing it on the player (it works)
-        Debug.DrawRay(transform.position, Vector2.down, Color.red);
         //declaring player input variable
         Vector2 playerInput = new Vector2();
 
@@ -60,13 +63,11 @@ public class PlayerController : MonoBehaviour
             facingDirection = FacingDirection.left;
         }
 
-        //the RayCast2D checks if it hit a 2D collider and sets isGrounded true
-        if (hit.collider != null)
+        //when up is pressed turn on bools for triggering jumping and jump itself
+        if (Keyboard.current.upArrowKey.wasPressedThisFrame && isGrounded != false) 
         {
-            grounded = true; 
-        } else
-        {
-            grounded = false;
+            jumpWasTriggered = true;
+            isJumping = true;
         }
         MovementUpdate(playerInput);
     }
@@ -79,6 +80,16 @@ public class PlayerController : MonoBehaviour
         {
             //accelerate the player if the x position is changed in update
             rbVelocity += playerInput * acceleration * Time.deltaTime;
+        }
+        rbVelocity.y += gravity * Time.deltaTime;
+        //a boolean for when jumping gets triggered that activates an increase in y value to create the jump
+        if (jumpWasTriggered)
+        {
+            //increase the jump speed when jump is triggered
+            rbVelocity.y = initialJumpSpeed;
+            //disable boolean again to ensure it is not running constantly
+            jumpWasTriggered = false;
+
         }
         Rigidbody.linearVelocity = rbVelocity;
     }
@@ -95,9 +106,19 @@ public class PlayerController : MonoBehaviour
     }
     public bool IsGrounded()
     {
+        //createa a simple 2D raycast on the player to check for when the player touches the ground....
+        bool areWeGroundedNow = Physics2D.Raycast(transform.position, Vector2.down, groundCheckDistance, groundMask);
 
-      return grounded;
+       
+        if (!isGrounded && areWeGroundedNow)
+        {
+            isJumping = false;
+        }
 
+        isGrounded = areWeGroundedNow;
+
+
+        return isGrounded;
     }
 
     public FacingDirection GetFacingDirection()
