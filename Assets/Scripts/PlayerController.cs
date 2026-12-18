@@ -7,8 +7,10 @@ public class PlayerController : MonoBehaviour
 {
     public float maxSpeed;
     public float accelerationTime;
+    public float coyoteTime;
     private float acceleration;
     public Rigidbody2D Rigidbody;
+
     public float playerSpeed;
     public float groundCheckDistance;
     private float gravity;
@@ -24,6 +26,7 @@ public class PlayerController : MonoBehaviour
     public FacingDirection facingDirection;
     private bool jumpWasTriggered = false;
     private bool isJumping = false;
+    private Coroutine coyoteCoroutine;
     public bool isGrounded = false;
     public LayerMask groundMask;
 
@@ -68,6 +71,11 @@ public class PlayerController : MonoBehaviour
         if (Keyboard.current.upArrowKey.wasPressedThisFrame && isGrounded != false) 
         {
             jumpWasTriggered = true;
+            if (coyoteCoroutine != null)
+            {
+                StopCoroutine(coyoteCoroutine);
+                coyoteCoroutine = null;
+            }
             isJumping = true;
         }
         MovementUpdate(playerInput);
@@ -115,7 +123,12 @@ public class PlayerController : MonoBehaviour
         //createa a simple 2D raycast on the player to check for when the player touches the ground....
         bool areWeGroundedNow = Physics2D.Raycast(transform.position, Vector2.down, groundCheckDistance, groundMask);
 
-       
+        if (isGrounded && !areWeGroundedNow && !isJumping)
+        {
+            Debug.Log("Start the coyote time");
+            coyoteCoroutine = StartCoroutine(CoyoteTimeUpdate());
+        }
+
         if (!isGrounded && areWeGroundedNow)
         {
             isJumping = false;
@@ -126,7 +139,12 @@ public class PlayerController : MonoBehaviour
 
         return isGrounded;
     }
-
+    //This coroutine will run for coyote time seconds
+    IEnumerator CoyoteTimeUpdate()
+    {
+        
+        yield return new WaitForSeconds(coyoteTime);
+    }
     public FacingDirection GetFacingDirection()
     {
        
