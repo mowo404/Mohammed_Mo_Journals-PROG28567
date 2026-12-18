@@ -5,6 +5,11 @@ using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
+    public float dashSpeed;
+    public float dashDuration;
+    private float dashTime = 0f;
+    private bool isDashing = false;
+    private bool dashTriggered = false;
     public float maxSpeed;
     public float accelerationTime;
     public float coyoteTime;
@@ -45,10 +50,6 @@ public class PlayerController : MonoBehaviour
     {
         //declaring player input variable
         Vector2 playerInput = new Vector2();
-
-        // The input from the player needs to be determined and
-        // then passed in the to the MovementUpdate which should
-        // manage the actual movement of the character.
         
         //basic player movement script that increases the x value when left and right arrow is pressed
         if(Keyboard.current.leftArrowKey.isPressed)
@@ -78,6 +79,12 @@ public class PlayerController : MonoBehaviour
             }
             isJumping = true;
         }
+
+        if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
+        {
+            dashTriggered = true;
+            isDashing = true;
+        }
         MovementUpdate(playerInput);
     }
 
@@ -105,7 +112,51 @@ public class PlayerController : MonoBehaviour
         {
             rbVelocity.y = -terminalSpeed;
         }
+
+        //when is dashing is true run the dash update that accerlerates player w the coroutine 
+        if (isDashing)
+        {
+            StartCoroutine(Dashing(playerInput, rbVelocity));
+        }
+        else
+        {
+            //when dashTriggered change the direction of the velocity
+            if (dashTriggered)
+            {
+                if (facingDirection == FacingDirection.left)
+                {
+                    rbVelocity.x = -dashSpeed;
+                }
+                else
+                {
+                    rbVelocity.x = dashSpeed;
+                }
+
+                dashTriggered = false;
+            }
+
+            dashTime += Time.deltaTime;
+            //stop dashing once dashTime is up
+            if (dashTime > dashDuration)
+            {
+                //turn dashing off and reset timer
+                isDashing = false;
+                dashTime = 0f;
+            }
+        }
         Rigidbody.linearVelocity = rbVelocity;
+    }
+
+    
+    private IEnumerator Dashing(Vector2 playerInput, Vector2 rbVelocity)
+    {
+        if (playerInput.x != 0 && Keyboard.current.leftShiftKey.wasPressedThisFrame)
+        {
+            rbVelocity.x += playerInput.x * acceleration * Time.deltaTime;
+            Debug.Log("Dash is working");
+        }
+        yield return null;
+        
     }
     public bool IsWalking(Vector2 playerInput)
     {
