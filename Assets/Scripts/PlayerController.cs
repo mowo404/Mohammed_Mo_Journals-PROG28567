@@ -15,7 +15,8 @@ public class PlayerController : MonoBehaviour
     public float coyoteTime;
     private float acceleration;
     public Rigidbody2D Rigidbody;
-
+    public int doubleJumpValue = 1;
+    private int doubleJump;
     public float playerSpeed;
     public float groundCheckDistance;
     private float gravity;
@@ -43,6 +44,7 @@ public class PlayerController : MonoBehaviour
         //declare value for gravity and jumpspeed
         gravity = -2 * apexHeight / (Mathf.Pow(apexTime, 2));
         initialJumpSpeed = 2 * apexHeight / apexTime;
+        doubleJump = doubleJumpValue;
 
     }
 
@@ -68,18 +70,40 @@ public class PlayerController : MonoBehaviour
             facingDirection = FacingDirection.left;
         }
 
-        //when up is pressed turn on bools for triggering jumping and jump itself
-        if (Keyboard.current.upArrowKey.wasPressedThisFrame && isGrounded != false) 
+        if(isGrounded)
         {
-            jumpWasTriggered = true;
-            if (coyoteCoroutine != null)
-            {
-                StopCoroutine(coyoteCoroutine);
-                coyoteCoroutine = null;
-            }
-            isJumping = true;
+            //start doublejump
+            doubleJump = doubleJumpValue; 
         }
-
+        //when up is pressed turn on bools for triggering jumping and jump itself
+        if (Keyboard.current.upArrowKey.wasPressedThisFrame) 
+        {
+           if(isGrounded)
+            {
+                jumpWasTriggered = true;
+                if (coyoteCoroutine != null)
+                {
+                    StopCoroutine(coyoteCoroutine);
+                    coyoteCoroutine = null;
+                }
+                isJumping = true;
+            } else if(doubleJump > 0) //trigger jumping again
+            {
+                jumpWasTriggered = true;
+                if (coyoteCoroutine != null)
+                {
+                    StopCoroutine(coyoteCoroutine);
+                    coyoteCoroutine = null;
+                }
+                isJumping = true;
+                //decrease jump value by 1
+                doubleJump--;
+            }
+          
+        
+        }
+        
+       
         if (Keyboard.current.leftShiftKey.wasPressedThisFrame)
         {
             dashTriggered = true;
@@ -103,6 +127,7 @@ public class PlayerController : MonoBehaviour
         {
             //increase the jump speed when jump is triggered
             rbVelocity.y = initialJumpSpeed;
+
             //disable boolean again to ensure it is not running constantly
             jumpWasTriggered = false;
 
@@ -148,7 +173,7 @@ public class PlayerController : MonoBehaviour
     }
 
     
-    private IEnumerator Dashing(Vector2 playerInput, Vector2 rbVelocity)
+    IEnumerator Dashing(Vector2 playerInput, Vector2 rbVelocity)
     {
         if (playerInput.x != 0 && Keyboard.current.leftShiftKey.wasPressedThisFrame)
         {
@@ -183,6 +208,7 @@ public class PlayerController : MonoBehaviour
         if (!isGrounded && areWeGroundedNow)
         {
             isJumping = false;
+            
         }
 
         isGrounded = areWeGroundedNow;
